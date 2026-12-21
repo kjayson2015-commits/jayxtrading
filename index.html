@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JAYX TRADING</title>
-<meta name="claude:search" content="A dark, neon-green sales website for a gold (XAUUSD) trading business offering one-time VIP signal access and a managed-account plan with a profit split, paid in USDT on the Tron network. Visitors compare the plans, see an example signal and how the profit split works, pay with a QR code and copy buttons, and fill in an order or waitlist form, with a FAQ and refund, risk and terms sections. Styled like a modern fintech pricing page with heavy uppercase headlines and glowing cards, with a sun and moon button to switch between dark and light mode, a live gold price strip and chart, an animated Telegram phone showing example signals, and a comparison with typical signal channels.">
+<meta name="claude:search" content="A dark, neon-green sales website for a gold (XAUUSD) trading business offering one-time VIP signal access and a managed-account plan with a profit split, paid in USDT on the Tron network. Visitors compare the plans, see an example signal and how the profit split works, pay with a QR code and copy buttons, and fill in an order or waitlist form, with a FAQ and refund, risk and terms sections. Styled like a modern fintech pricing page with heavy uppercase headlines and glowing cards, with a sun and moon button to switch between dark and light mode, a live gold price strip and chart, an animated Telegram phone showing example signals, and a comparison with typical signal channels, over a faint moving candlestick chart background.">
 <script>try{if(localStorage.getItem("jx-mode")==="light")document.documentElement.dataset.mode="light"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 :root[data-mode=light]{color-scheme:light;--bg:#f5f7f2;--card:#ffffff;--card2:#eef2ea;--line:rgba(0,0,0,.1);--ink:#0c140b;--soft:#566152;--dim:#a2ab9e;--accentInk:#3b850b;--gtext:linear-gradient(90deg,#4c9a10,#15803d);--hdr:rgba(245,247,242,.88);--p1:#ffffff;--p2:#f1f5ed;--us:#e2e8dc;--warnInk:#7d2620;--warnHead:#4f120d;--pre:#f6f8f3;--glow:rgba(130,210,70,.25);--btnBg:#ffffff;--hover:rgba(0,0,0,.3);--sell:#d93025;--buy:#1f6feb}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px;scroll-behavior:smooth;background:var(--bg)}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,var(--glow),transparent 60%),var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,var(--glow),transparent 60%);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;margin:0;line-height:1.05}
 h2{font-size:clamp(32px,5vw,52px);font-weight:800;text-transform:uppercase;letter-spacing:-.02em}
 .band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
@@ -24,6 +24,7 @@ h2{font-size:clamp(32px,5vw,52px);font-weight:800;text-transform:uppercase;lette
 .btn.go{background:var(--grad);color:#0b1407;border:0;box-shadow:0 0 28px rgba(110,220,60,.35)}
 .btn:hover{border-color:var(--hover)}.btn.go:hover{filter:brightness(1.08)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+#bgc{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .g{background:var(--gtext);-webkit-background-clip:text;background-clip:text;color:transparent}.d{color:var(--dim)}
 .sub{color:var(--soft);font-size:clamp(16px,1.8vw,19px);max-width:40em}
 .small{font-size:13px;color:var(--soft)}
@@ -32,6 +33,7 @@ h2{font-size:clamp(32px,5vw,52px);font-weight:800;text-transform:uppercase;lette
 </style>
 </head>
 <body>
+<canvas id="bgc" aria-hidden="true"></canvas>
 
 <style>
 header{position:sticky;top:0;z-index:10;background:var(--hdr);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -630,6 +632,71 @@ footer p{margin:0;color:var(--soft);font-size:13px;max-width:70ch}
       setTimeout(() => { ty.remove(); add(msgs[mi], times[mi]); mi++; setTimeout(step, 2200); }, 1300);
     };
     step();
+  }
+
+
+  // trading chart background
+  {
+    const cv = $("bgc"), cx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1;
+    const size = () => { dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size(); addEventListener("resize", size);
+    const STEP = 16, BODY = 9;
+    let price = 3650, candles = [], offset = 0, last = 0;
+    const nextCandle = () => {
+      const o = price, drift = (Math.random() - 0.48) * 6, c = o + drift;
+      const hi = Math.max(o, c) + Math.random() * 3.5, lo = Math.min(o, c) - Math.random() * 3.5;
+      price = c; return { o, c, hi, lo };
+    };
+    const fill = () => { while (candles.length * STEP < W + STEP * 4) candles.push(nextCandle()); };
+    fill();
+    const draw = t => {
+      const dark = root.dataset.mode !== "light";
+      const up = dark ? "rgba(166,239,63," : "rgba(47,138,18,", dn = dark ? "rgba(255,90,78," : "rgba(217,48,37,", ln = dark ? "rgba(255,255,255," : "rgba(0,0,0,";
+      cx.clearRect(0, 0, W, H);
+      // grid
+      cx.lineWidth = 1; cx.strokeStyle = ln + (dark ? ".045)" : ".05)");
+      for (let x = (-offset % 80); x < W; x += 80) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, H); cx.stroke(); }
+      for (let y = 40; y < H; y += 64) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+      // scale
+      let mn = Infinity, mx = -Infinity;
+      for (const k of candles) { mn = Math.min(mn, k.lo); mx = Math.max(mx, k.hi); }
+      const pad = (mx - mn) * 0.15 + 4, top = H * 0.28, bot = H * 0.86;
+      const Y = v => bot - (v - (mn - pad)) / ((mx + pad) - (mn - pad)) * (bot - top);
+      // price axis labels
+      cx.font = "600 11px Inter, sans-serif"; cx.fillStyle = ln + (dark ? ".22)" : ".3)"); cx.textAlign = "right";
+      for (let y = 40; y < H; y += 64) { const v = (mn - pad) + (bot - y) / (bot - top) * ((mx + pad) - (mn - pad)); cx.fillText(v.toFixed(2), W - 10, y - 4); }
+      // candles
+      const a = dark ? 0.2 : 0.16;
+      candles.forEach((k, i) => {
+        const x = i * STEP - offset, col = (k.c >= k.o ? up : dn) + a + ")";
+        cx.strokeStyle = col; cx.fillStyle = col;
+        cx.beginPath(); cx.moveTo(x + BODY / 2, Y(k.hi)); cx.lineTo(x + BODY / 2, Y(k.lo)); cx.stroke();
+        const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c));
+        cx.fillRect(x, y1, BODY, Math.max(1.5, y2 - y1));
+      });
+      // moving average
+      cx.strokeStyle = (dark ? "rgba(74,163,255," : "rgba(31,111,235,") + (dark ? ".3)" : ".25)"); cx.lineWidth = 1.6; cx.beginPath();
+      candles.forEach((k, i) => { if (i < 8) return; let s = 0; for (let j = i - 8; j <= i; j++) s += candles[j].c; const x = i * STEP - offset + BODY / 2, y = Y(s / 9); i === 8 ? cx.moveTo(x, y) : cx.lineTo(x, y); });
+      cx.stroke();
+      // current price line and tag
+      const lastC = candles[candles.length - 1], py = Y(lastC.c);
+      cx.setLineDash([5, 6]); cx.strokeStyle = up + (dark ? ".35)" : ".4)"); cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(0, py); cx.lineTo(W, py); cx.stroke(); cx.setLineDash([]);
+      cx.fillStyle = up + (dark ? ".55)" : ".7)"); cx.fillRect(W - 74, py - 10, 70, 20);
+      cx.fillStyle = dark ? "#0b1407" : "#ffffff"; cx.textAlign = "center"; cx.fillText(lastC.c.toFixed(2), W - 39, py + 4);
+    };
+    const tick = t => {
+      if (!document.hidden) {
+        const dt = last ? Math.min(t - last, 100) : 16; last = t;
+        offset += dt * 0.012;
+        while (offset >= STEP) { offset -= STEP; candles.shift(); candles.push(nextCandle()); }
+        fill(); draw(t);
+      } else last = 0;
+      requestAnimationFrame(tick);
+    };
+    if (reduce) { draw(0); addEventListener("resize", () => draw(0)); $("modeBtn").addEventListener("click", () => draw(0)); }
+    else requestAnimationFrame(tick);
   }
 
   const rvEls = document.querySelectorAll(".feat>div,.plan,.cmpwrap,.livebox,.phone,.split,.track .box,.pol>div,.paygrid>.panel");
